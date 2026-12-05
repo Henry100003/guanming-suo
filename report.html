@@ -60,10 +60,6 @@
   .stat-card .lbl { font-size: 0.74rem; color: var(--ink-faint); letter-spacing: 0.03em; }
   .stat-card .val { font-family: "Noto Serif TC", serif; font-size: 1.25rem; font-weight: 700; color: var(--brass-bright); margin-top: 0.3rem; }
 
-  .tier-switch { display: flex; gap: 2px; background: var(--void-raised); border: 1px solid var(--line-strong); border-radius: 999px; padding: 2px; }
-  .tier-switch button { background: none; border: none; color: var(--ink-faint); font-size: 0.72rem; font-weight: 600; padding: 0.32rem 0.65rem; border-radius: 999px; white-space: nowrap; }
-  .tier-switch button[aria-pressed="true"] { background: var(--verdigris); color: #0d1a17; }
-  .tier-switch button:hover:not([aria-pressed="true"]) { color: var(--ink); }
 
   .tier-banner {
     display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
@@ -234,10 +230,6 @@
   </a>
   <div class="topbar-right">
     <span class="demo-pill" data-i18n="demo.pill">示範讀數 · Demo Report</span>
-    <div class="tier-switch" role="group" aria-label="Preview tier">
-      <button data-tier="free" aria-pressed="true" data-i18n="tier.freeLabel">免費版</button>
-      <button data-tier="premium" aria-pressed="false" data-i18n="tier.premiumLabel">付費版</button>
-    </div>
     <div class="lang-switch" role="group" aria-label="Language">
       <button data-lang="zh-TW" aria-pressed="true">繁</button>
       <button data-lang="zh-CN" aria-pressed="false">简</button>
@@ -382,7 +374,7 @@
       <button class="chat-send" id="chat-send" data-i18n="chat.send">送出</button>
     </div>
     <div class="chat-locked-note" id="chat-locked-note" hidden>
-      <span data-i18n="lock.chatNote">已達免費版提問上限（1 則）。升級解鎖無限次追問。</span>
+      <span data-i18n="lock.chatNote">AI 追問是付費會員專屬功能。升級「深度校準」，針對報告無限次追問。</span>
       <button type="button" class="lock-upgrade-btn" data-i18n="tier.upgradeBtn">立即升級 →</button>
     </div>
   </section>
@@ -455,7 +447,7 @@
       "lock.chartCombo.desc": "升級解鎖事業、財運與感情的完整解讀",
       "lock.tarotNote": "免費版僅開放「現在」牌義，升級解鎖完整三張牌陣解讀。",
       "lock.nameTitle": "AI 姓名學為訂閱限定功能", "lock.nameDesc": "升級深度校準方案，解鎖完整五格數理與命名建議。",
-      "lock.chatNote": "已達免費版提問上限（1 則）。升級解鎖無限次追問。",
+      "lock.chatNote": "AI 追問是付費會員專屬功能。升級「深度校準」，針對報告無限次追問。",
       "report.title": function (n) { return n + '的星圖報告'; },
       "meta.birth.val": function (y, m, d, tm) { return y + '年' + m + '月' + d + '日' + (tm ? ' ' + tm : '（時間未提供）'); },
       defaultName: "示範命主", defaultCity: "台北"
@@ -481,7 +473,7 @@
       "lock.chartCombo.desc": "升级解锁事业、财运与感情的完整解读",
       "lock.tarotNote": "免费版仅开放「现在」牌义，升级解锁完整三张牌阵解读。",
       "lock.nameTitle": "AI 姓名学为订阅限定功能", "lock.nameDesc": "升级深度校准方案，解锁完整五格数理与命名建议。",
-      "lock.chatNote": "已达免费版提问上限（1 则）。升级解锁无限次追问。",
+      "lock.chatNote": "AI 追问是付费会员专属功能。升级「深度校准」，针对报告无限次追问。",
       "report.title": function (n) { return n + '的星图报告'; },
       "meta.birth.val": function (y, m, d, tm) { return y + '年' + m + '月' + d + '日' + (tm ? ' ' + tm : '（时间未提供）'); },
       defaultName: "示范命主", defaultCity: "北京"
@@ -507,7 +499,7 @@
       "lock.chartCombo.desc": "Upgrade to unlock the full career, wealth, and love readings",
       "lock.tarotNote": "The free tier only shows the Present card. Upgrade to unlock the full three-card spread.",
       "lock.nameTitle": "AI name analysis is a subscriber-only feature", "lock.nameDesc": "Upgrade to Deep Calibration to unlock the full five-grid breakdown and naming suggestions.",
-      "lock.chatNote": "You have reached the free-tier question limit (1). Upgrade to ask unlimited follow-ups.",
+      "lock.chatNote": "AI follow-up questions are for subscribers. Upgrade to Deep Calibration to ask about your report as much as you like.",
       "report.title": function (n) { return n + "’s Star Chart Report"; },
       "meta.birth.val": function (y, m, d, tm) { return y + '-' + String(m).padStart(2,'0') + '-' + String(d).padStart(2,'0') + (tm ? ' ' + tm : ' (time not provided)'); },
       defaultName: "Demo Client", defaultCity: "Taipei"
@@ -533,7 +525,7 @@
       "lock.chartCombo.desc": "アップグレードで仕事・金運・恋愛の完全な解読を解放",
       "lock.tarotNote": "無料版では「現在」の一枚のみ表示されます。アップグレードで三枚のスプレッド全てを解放できます。",
       "lock.nameTitle": "AI姓名学は有料版限定の機能です", "lock.nameDesc": "ディープ較正プランにアップグレードすると、完全な五格数理と命名提案が解放されます。",
-      "lock.chatNote": "無料版の質問上限（1件）に達しました。アップグレードで無制限に質問できます。",
+      "lock.chatNote": "AI への追加質問は有料会員専用の機能です。ディープ較正にアップグレードすると、レポートについて何度でも質問できます。",
       "report.title": function (n) { return n + 'の星図レポート'; },
       "meta.birth.val": function (y, m, d, tm) { return y + '年' + m + '月' + d + '日' + (tm ? ' ' + tm : '（時刻未入力）'); },
       defaultName: "デモ命主", defaultCity: "台北"
@@ -948,7 +940,6 @@
   }
 
   // ---- Tier gating ----
-  var chatUserMsgCount = 0;
 
   function buildTierBanner() {
     var banner = document.getElementById('tier-banner');
@@ -968,9 +959,6 @@
   }
 
   function applyTier() {
-    document.querySelectorAll('.tier-switch button').forEach(function (b) {
-      b.setAttribute('aria-pressed', String(b.getAttribute('data-tier') === tier));
-    });
 
     buildTierBanner();
 
@@ -1001,12 +989,6 @@
     });
   }
 
-  document.querySelectorAll('.tier-switch button').forEach(function (b) {
-    b.addEventListener('click', function () {
-      tier = b.getAttribute('data-tier');
-      applyTier();
-    });
-  });
 
   // ---- Tabs ----
   var tabs = document.querySelectorAll('.tabs button');
@@ -1035,14 +1017,14 @@
     return div;
   }
   function updateChatLockUI() {
-    var usedFreeQuota = tier === 'free' && chatUserMsgCount >= 1;
-    document.getElementById('chat-input-row').hidden = usedFreeQuota;
-    document.getElementById('chat-locked-note').hidden = !usedFreeQuota;
+    // AI chat is a premium-only feature: free users see the upgrade note instead of the input.
+    var locked = tier !== 'premium';
+    document.getElementById('chat-input-row').hidden = locked;
+    document.getElementById('chat-locked-note').hidden = !locked;
   }
   function finishTurn() {
     sending = false;
     sendBtn.disabled = false;
-    chatUserMsgCount += 1;
     updateChatLockUI();
   }
   function replyWithCannedText(text) {
@@ -1090,7 +1072,7 @@
   function sendMessage() {
     var text = input.value.trim();
     if (!text || sending) return;
-    if (tier === 'free' && chatUserMsgCount >= 1) return;
+    if (tier !== 'premium') return;
     sending = true;
     sendBtn.disabled = true;
     addBubble(text, 'user');
