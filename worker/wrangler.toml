@@ -2,10 +2,18 @@ name = "guanming-chat"
 main = "src/index.js"
 compatibility_date = "2026-09-01"
 
+# Workers AI binding (free daily allocation on the Workers Free plan; no API key needed).
+[ai]
+binding = "AI"
+
 [vars]
 # Comma-separated list of site origins allowed to call the API.
 ALLOWED_ORIGINS = "https://henry100003.github.io"
-# Cheapest tier first; change to a larger model for paid users later.
+# Which AI answers the chat: "workers-ai" (free) or "anthropic" (Claude, needs the ANTHROPIC_API_KEY secret).
+PROVIDER = "workers-ai"
+# Model used when PROVIDER = "workers-ai".
+AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast"
+# Model used when PROVIDER = "anthropic".
 MODEL = "claude-haiku-5-5"
 
 # Per-IP limit: 8 requests / 60 seconds.
@@ -14,4 +22,4 @@ name = "CHAT_LIMITER"
 namespace_id = "1001"
 simple = { limit = 8, period = 60 }
 
-# Secret (not stored in this file):  npx wrangler secret put ANTHROPIC_API_KEY
+# Only needed when PROVIDER = "anthropic":  npx wrangler secret put ANTHROPIC_API_KEY

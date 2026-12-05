@@ -1,7 +1,8 @@
 // 觀命所 chat proxy — Cloudflare Worker
-// Holds the Anthropic API key, applies limits, and streams plain text back to the static site.
+// Applies limits, calls the configured AI provider, and streams plain text back to the static site.
+// PROVIDER = "workers-ai" (default, free daily allocation, no API key) or "anthropic" (needs ANTHROPIC_API_KEY).
 
-const LANG_NAMES = { "zh-TW": "繁體中文", "zh-CN": "简体中文", en: "English", ja: "日本語" };
+const LANG_NAMES = { "zh-TW": "繁體中文 (Traditional Chinese characters, Taiwan usage)", "zh-CN": "简体中文", en: "English", ja: "日本語" };
 const LENGTH_HINT = {
   "zh-TW": "每次回覆約 80 到 150 字",
   "zh-CN": "每次回复约 80 到 150 字",
@@ -15,6 +16,7 @@ const MAX_MESSAGE_CHARS = 500;
 const MAX_CONTEXT_CHARS = 6_000;
 const MAX_OUTPUT_TOKENS = 400;
 const DEFAULT_MODEL = "claude-haiku-5-5";
+const DEFAULT_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
 
 export function buildSystemPrompt(lang, context) {
   const language = LANG_NAMES[lang] || LANG_NAMES["zh-TW"];
@@ -31,7 +33,20 @@ export function buildSystemPrompt(lang, context) {
   ].join("\n");
 }
 
-// Convert Anthropic's SSE stream into a plain UTF-8 text stream of the generated text only.
+// Pull the generated text out of one SSE event, whichever provider sent it.
+function textFromEvent(event) {
+  if (!event || typeof event !== "object") return "";
+  // Anthropic Messages API
+  if (event.type === "content_block_delta" && event.delta && event.delta.type === "text_delta") return event.delta.text || "";
+  // Workers AI (classic text-generation models)
+  if (typeof event.response === "string") return event.response;
+  // OpenAI-compatible chunks
+  const delta = event.choices && event.choices[0] && event.choices[0].delta;
+  if (delta && typeof delta.content === "string") return delta.content;
+  return "";
+}
+
+// Convert a provider's SSE stream into a plain UTF-8 text stream of the generated text only.
 export function toTextStream(upstreamBody) {
   const decoder = new TextDecoder();
   const encoder = new TextEncoder();
@@ -48,10 +63,8 @@ export function toTextStream(upstreamBody) {
           const data = line.slice(5).trim();
           if (!data || data === "[DONE]") continue;
           try {
-            const event = JSON.parse(data);
-            if (event.type === "content_block_delta" && event.delta && event.delta.type === "text_delta") {
-              controller.enqueue(encoder.encode(event.delta.text));
-            }
+            const text = textFromEvent(JSON.parse(data));
+            if (text) controller.enqueue(encoder.encode(text));
           } catch {
             /* ignore malformed event */
           }
@@ -95,6 +108,55 @@ function json(status, body, cors) {
   });
 }
 
+async function callWorkersAI(env, system, messages) {
+  if (!env.AI) return { status: 500, error: "server_misconfigured" };
+  try {
+    const stream = await env.AI.run(env.AI_MODEL || DEFAULT_AI_MODEL, {
+      messages: [{ role: "system", content: system }, ...messages],
+      max_tokens: MAX_OUTPUT_TOKENS,
+      stream: true,
+    });
+    if (!stream || typeof stream.pipeThrough !== "function") return { status: 502, error: "upstream_error" };
+    return { stream };
+  } catch (e) {
+    // Free daily allocation used up, model busy, etc. Log only a short code, never user content.
+    console.error("workers_ai_error", String((e && e.message) || e).slice(0, 80));
+    return { status: 503, error: "upstream_error" };
+  }
+}
+
+async function callAnthropic(env, system, messages) {
+  if (!env.ANTHROPIC_API_KEY) return { status: 500, error: "server_misconfigured" };
+
+  let upstream;
+  try {
+    upstream = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "x-api-key": env.ANTHROPIC_API_KEY,
+        "anthropic-version": "2023-06-01",
+      },
+      body: JSON.stringify({
+        model: env.MODEL || DEFAULT_MODEL,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        stream: true,
+        system,
+        messages,
+      }),
+    });
+  } catch {
+    return { status: 502, error: "upstream_unreachable" };
+  }
+
+  if (!upstream.ok || !upstream.body) {
+    // Log only the status code, never user content.
+    console.error("upstream_error", upstream.status);
+    return { status: upstream.status === 429 ? 503 : 502, error: "upstream_error" };
+  }
+  return { stream: upstream.body };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -130,36 +192,14 @@ export default {
     const lang = Object.prototype.hasOwnProperty.call(LANG_NAMES, body.lang) ? body.lang : "zh-TW";
     const context = typeof body.context === "string" ? body.context.slice(0, MAX_CONTEXT_CHARS) : "";
 
-    if (!env.ANTHROPIC_API_KEY) return json(500, { error: "server_misconfigured" }, cors);
+    const system = buildSystemPrompt(lang, context);
+    const provider = env.PROVIDER || "workers-ai";
+    const result = provider === "anthropic"
+      ? await callAnthropic(env, system, checked.messages)
+      : await callWorkersAI(env, system, checked.messages);
+    if (result.error) return json(result.status, { error: result.error }, cors);
 
-    let upstream;
-    try {
-      upstream = await fetch("https://api.anthropic.com/v1/messages", {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          "x-api-key": env.ANTHROPIC_API_KEY,
-          "anthropic-version": "2023-06-01",
-        },
-        body: JSON.stringify({
-          model: env.MODEL || DEFAULT_MODEL,
-          max_tokens: MAX_OUTPUT_TOKENS,
-          stream: true,
-          system: buildSystemPrompt(lang, context),
-          messages: checked.messages,
-        }),
-      });
-    } catch {
-      return json(502, { error: "upstream_unreachable" }, cors);
-    }
-
-    if (!upstream.ok || !upstream.body) {
-      // Log only the status code, never user content.
-      console.error("upstream_error", upstream.status);
-      return json(upstream.status === 429 ? 503 : 502, { error: "upstream_error" }, cors);
-    }
-
-    return new Response(toTextStream(upstream.body), {
+    return new Response(toTextStream(result.stream), {
       status: 200,
       headers: {
         "Content-Type": "text/plain; charset=utf-8",

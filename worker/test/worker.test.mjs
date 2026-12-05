@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import worker, { toTextStream, validateMessages, buildSystemPrompt } from "../src/index.js";
 
 const ORIGIN = "https://henry100003.github.io";
-const env = (over = {}) => ({ ALLOWED_ORIGINS: ORIGIN, ANTHROPIC_API_KEY: "test-key", ...over });
+const env = (over = {}) => ({ ALLOWED_ORIGINS: ORIGIN, PROVIDER: "anthropic", ANTHROPIC_API_KEY: "test-key", ...over });
+const sseStream = (text) => new Response(text).body;
 
 const post = (body, headers = {}) =>
   new Request("https://w.example/api/chat", {
@@ -133,4 +134,53 @@ test("maps upstream failures to 502/503 without leaking details", async () => {
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+test("toTextStream also reads Workers AI and OpenAI-style chunks", async () => {
+  const sse =
+    'data: {"response":"你"}\n\n' +
+    'data: {"response":"好"}\n\n' +
+    'data: {"choices":[{"delta":{"content":"！"}}]}\n\n' +
+    'data: {"response":"","usage":{"total_tokens":3}}\n\n' +
+    "data: [DONE]\n\n";
+  assert.equal(await new Response(toTextStream(sseStream(sse))).text(), "你好！");
+});
+
+test("Workers AI is the default provider and gets system + chat messages", async () => {
+  let captured;
+  const AI = {
+    run: async (model, input) => {
+      captured = { model, input };
+      return sseStream('data: {"response":"Hi"}\n\ndata: [DONE]\n\n');
+    },
+  };
+  const res = await worker.fetch(post(goodBody), { ALLOWED_ORIGINS: ORIGIN, AI });
+  assert.equal(res.status, 200);
+  assert.equal(await res.text(), "Hi");
+  assert.equal(captured.model, "@cf/meta/llama-3.3-70b-instruct-fp8-fast");
+  assert.equal(captured.input.stream, true);
+  assert.equal(captured.input.max_tokens, 400);
+  assert.equal(captured.input.messages[0].role, "system");
+  assert.match(captured.input.messages[0].content, /Taurus/);
+  assert.deepEqual(captured.input.messages.slice(1), [{ role: "user", content: "hi" }]);
+});
+
+test("Workers AI model can be changed with AI_MODEL", async () => {
+  let model;
+  const AI = { run: async (m) => { model = m; return sseStream("data: [DONE]\n\n"); } };
+  await worker.fetch(post(goodBody), { ALLOWED_ORIGINS: ORIGIN, AI, AI_MODEL: "@cf/qwen/qwen3-30b-a3b-fp8" });
+  assert.equal(model, "@cf/qwen/qwen3-30b-a3b-fp8");
+});
+
+test("Workers AI errors (e.g. free allocation used up) become 503 without details", async () => {
+  const AI = { run: async () => { throw new Error("daily free allocation exceeded: secret detail"); } };
+  const res = await worker.fetch(post(goodBody), { ALLOWED_ORIGINS: ORIGIN, AI });
+  assert.equal(res.status, 503);
+  assert.equal((await res.text()).includes("secret"), false);
+});
+
+test("Workers AI without the AI binding returns 500 server_misconfigured", async () => {
+  const res = await worker.fetch(post(goodBody), { ALLOWED_ORIGINS: ORIGIN });
+  assert.equal(res.status, 500);
+  assert.deepEqual(await res.json(), { error: "server_misconfigured" });
 });
