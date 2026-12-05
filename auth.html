@@ -551,8 +551,8 @@
   var resetView = document.getElementById('reset-view');
   var resetSentView = document.getElementById('reset-sent-view');
 
-  function showForm() { formView.hidden = false; formView.style.display = ''; resetView.hidden = true; resetSentView.hidden = true; }
-  function showReset() { formView.hidden = true; resetView.hidden = false; resetSentView.hidden = true; }
+  function showForm() { formView.hidden = false; formView.style.display = ''; resetView.hidden = true; resetSentView.hidden = true; resetSentView.classList.remove('show'); }
+  function showReset() { formView.hidden = true; resetView.hidden = false; resetSentView.hidden = true; resetSentView.classList.remove('show'); }
 
   document.getElementById('forgot-btn').addEventListener('click', showReset);
   document.getElementById('reset-back-btn').addEventListener('click', showForm);
@@ -571,6 +571,7 @@
     }
     resetView.hidden = true;
     resetSentView.hidden = false;
+    resetSentView.classList.add('show'); // .success is display:none unless .show is set
     document.getElementById('reset-sent-sub').textContent = t('reset.sentSub')(email);
   });
 
