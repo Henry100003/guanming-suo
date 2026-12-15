@@ -1,7 +1,7 @@
 // 八字排盤核心：以 lunar-javascript 依節氣計算四柱，再整理成前端與報告用的資料結構
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { Solar } = require("lunar-javascript");
-import { findPlace, toTrueSolarTime, type SolarTimeResult } from "./solarTime";
+import { findPlace, toStandardTime, toTrueSolarTime, type SolarTimeResult } from "./solarTime";
 
 export type Gender = "male" | "female";
 export type Element = "木" | "火" | "土" | "金" | "水";
@@ -58,6 +58,10 @@ export interface Chart {
   hourKnown: boolean;
   /** 有套用真太陽時才有值 */
   solarTime?: SolarTimeResult | null;
+  /** 對照節氣用的標準時間（UTC+8），已扣掉日光節約時間等時區差 */
+  standardTime?: { year: number; month: number; day: number; hour: number; minute: number; offsetMinutes: number };
+  /** 排盤時需要提醒的事項（例如時辰不詳又剛好在節氣當天） */
+  notes: string[];
 }
 
 // ---------- 基礎對照 ----------
@@ -92,6 +96,16 @@ const CHAR_S2T: Record<string, string> = {
 };
 export const t = (s: string) => S2T[s] ?? s.split("").map((c) => CHAR_S2T[c] ?? c).join("");
 
+// 十二長生：陽干順行、陰干逆行
+const CS_STAGES = ["長生", "沐浴", "冠帶", "臨官", "帝旺", "衰", "病", "死", "墓", "絕", "胎", "養"];
+const CS_START: Record<string, string> = { 甲: "亥", 丙: "寅", 戊: "寅", 庚: "巳", 壬: "申", 乙: "午", 丁: "酉", 己: "酉", 辛: "子", 癸: "卯" };
+const ZHI_ORDER = "子丑寅卯辰巳午未申酉戌亥";
+export function changSheng(gan: string, zhi: string): string {
+  const s = ZHI_ORDER.indexOf(CS_START[gan]), z = ZHI_ORDER.indexOf(zhi);
+  const k = GAN_YANG[gan] ? (z - s + 12) % 12 : (s - z + 12) % 12;
+  return CS_STAGES[k];
+}
+
 /** 以日主為基準，計算任一天干的十神 */
 export function shiShenOf(dayGan: string, other: string): string {
   const me = GAN_ELEMENT[dayGan];
@@ -112,22 +126,38 @@ export const SHISHEN_GROUP: Record<string, string> = {
 // ---------- 主程式 ----------
 export function computeChart(input: BirthInput, now = new Date()): Chart {
   const hourKnown = input.hour !== null;
-  // 真太陽時：只在知道時辰、且出生地可校正時套用
-  const place = hourKnown ? findPlace(input.place) : null;
-  const st = place ? toTrueSolarTime({ year: input.year, month: input.month, day: input.day, hour: input.hour!, minute: input.minute }, place) : null;
-  const t0 = st ?? { year: input.year, month: input.month, day: input.day, hour: hourKnown ? input.hour! : 12, minute: hourKnown ? input.minute : 0 };
+  const place = findPlace(input.place);
+  const clock = { year: input.year, month: input.month, day: input.day, hour: hourKnown ? input.hour! : 12, minute: hourKnown ? input.minute : 0 };
+  // 年柱、月柱、起運：以標準時間（UTC+8）對照節氣時刻
+  const std = toStandardTime(clock, place);
+  const ecStd = Solar.fromYmdHms(std.year, std.month, std.day, std.hour, std.minute, 0).getLunar().getEightChar();
+  ecStd.setSect(1);
+  // 日柱、時柱：知道時辰且出生地可校正時，用真太陽時
+  const st = hourKnown && place ? toTrueSolarTime(clock, place) : null;
+  const t0 = st ?? std;
   const solar = Solar.fromYmdHms(t0.year, t0.month, t0.day, t0.hour, t0.minute, 0);
-  const lunar = solar.getLunar();
-  const ec = lunar.getEightChar();
+  const lunar = Solar.fromYmdHms(std.year, std.month, std.day, std.hour, std.minute, 0).getLunar();
+  const ec = solar.getLunar().getEightChar();
   ec.setSect(1); // 子初換日：23:00 起算隔日日柱
+
+  const notes: string[] = [];
+  if (!hourKnown) {
+    // 時辰不詳時以正午排盤；若當天剛好交節氣，年柱或月柱可能不同
+    const a = Solar.fromYmdHms(input.year, input.month, input.day, 0, 0, 0).getLunar().getEightChar();
+    const b = Solar.fromYmdHms(input.year, input.month, input.day, 23, 59, 0).getLunar().getEightChar();
+    if (a.getMonth() !== b.getMonth()) notes.push(`出生當天交節氣，時辰不詳時月柱可能是${a.getMonth()}或${b.getMonth()}，已以正午排盤`);
+    if (a.getYear() !== b.getYear()) notes.push(`出生當天是立春，年柱可能是${a.getYear()}或${b.getYear()}`);
+  }
+  if (std.offsetMinutes > 0) notes.push(`出生時當地鐘錶比標準時間快 ${std.offsetMinutes} 分鐘（日光節約時間或當時時區），已扣除`);
+  if (std.offsetMinutes < 0) notes.push(`出生時當地鐘錶比 UTC+8 慢 ${-std.offsetMinutes} 分鐘（當時時區），已校正`);
 
   const dayGan: string = ec.getDayGan();
   const raw = [
-    { label: "年柱", gan: ec.getYearGan(), zhi: ec.getYearZhi(), diShi: ec.getYearDiShi(), naYin: ec.getYearNaYin() },
-    { label: "月柱", gan: ec.getMonthGan(), zhi: ec.getMonthZhi(), diShi: ec.getMonthDiShi(), naYin: ec.getMonthNaYin() },
-    { label: "日柱", gan: ec.getDayGan(), zhi: ec.getDayZhi(), diShi: ec.getDayDiShi(), naYin: ec.getDayNaYin() },
-    { label: "時柱", gan: ec.getTimeGan(), zhi: ec.getTimeZhi(), diShi: ec.getTimeDiShi(), naYin: ec.getTimeNaYin() },
-  ].slice(0, hourKnown ? 4 : 3);
+    { label: "年柱", gan: ecStd.getYearGan(), zhi: ecStd.getYearZhi(), naYin: ecStd.getYearNaYin() },
+    { label: "月柱", gan: ecStd.getMonthGan(), zhi: ecStd.getMonthZhi(), naYin: ecStd.getMonthNaYin() },
+    { label: "日柱", gan: ec.getDayGan(), zhi: ec.getDayZhi(), naYin: ec.getDayNaYin() },
+    { label: "時柱", gan: ec.getTimeGan(), zhi: ec.getTimeZhi(), naYin: ec.getTimeNaYin() },
+  ].slice(0, hourKnown ? 4 : 3).map((p) => ({ ...p, diShi: changSheng(dayGan, p.zhi) }));
 
   const pillars: Pillar[] = raw.map((p) => ({
     label: p.label as Pillar["label"],
@@ -184,7 +214,7 @@ export function computeChart(input: BirthInput, now = new Date()): Chart {
   }
 
   // 大運（男陽女陰順行，lunar-javascript 依性別處理；1 = 男，0 = 女）
-  const yun = ec.getYun(input.gender === "male" ? 1 : 0);
+  const yun = ecStd.getYun(input.gender === "male" ? 1 : 0);
   const daYun: DaYun[] = yun
     .getDaYun()
     .slice(1, 9)
@@ -208,7 +238,7 @@ export function computeChart(input: BirthInput, now = new Date()): Chart {
   return {
     input,
     lunarText: t(lunar.toString()),
-    zodiac: ZODIAC[ec.getYearZhi()],
+    zodiac: ZODIAC[ecStd.getYearZhi()],
     pillars,
     dayMaster: { gan: dayGan, element: me, yinYang: GAN_YANG[dayGan] ? "陽" : "陰" },
     elementScores,
@@ -227,6 +257,8 @@ export function computeChart(input: BirthInput, now = new Date()): Chart {
     currentDaYun: daYun.find((d) => thisYear >= d.startYear && thisYear <= d.endYear) ?? null,
     hourKnown,
     solarTime: st,
+    standardTime: std,
+    notes,
   };
 }
 

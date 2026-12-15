@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>青山・巫山戀愛八字｜觀命所</title>
-<meta name="description" content="巫山道觀的守夜道士青山，替你看戀愛八字。輸入生辰，先看免費解讀；另有 2027 流年、命盤全解、十年大運與合盤。">
+<meta name="description" content="巫山道觀的守夜道士青山，替你看戀愛八字。輸入生辰，先看免費解讀；另有流年運勢、命盤全解、十年大運與合盤。">
 <meta property="og:title" content="青山・巫山戀愛八字"><meta property="og:description" content="上山的都想求一支好籤。你不一樣吧？"><meta property="og:image" content="/qingshan/og.jpg"><meta property="og:type" content="website"><meta name="theme-color" content="#0e1114">
 <meta name="claude:search" content="A test build of a mobile fortune-telling funnel: a visual-novel style story with a young Taoist character at a misty mountain temple, one-question-per-screen birth data inputs, a free reading on talisman paper, a paywall and a full report. Dark ink-teal night scenes with cinnabar red and talisman yellow. Also known as a Bazi love reading landing page or interactive funnel prototype.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -562,6 +562,12 @@ body{font:16px/1.6 var(--font-sans);overflow-x:clip}
 .mh-wait{display:grid;gap:10px;padding:16px;border-radius:12px;border:1px dashed rgba(226,184,74,.5);background:rgba(226,184,74,.06)}
 .mw-t{margin:0;font-family:var(--font-serif);font-size:1.15rem;letter-spacing:.14em;color:var(--mh-gold);text-align:center}
 .mw-s{margin:0;font-size:.88rem;color:var(--mh-dim);text-align:center;line-height:1.7}
+.mh-basis{margin:6px 0 10px}.mh-basis .mh-note{line-height:1.7}.mh-note.warn{color:var(--mh-gold)}
+.mh-details{margin:14px 0;border:1px solid var(--mh-line-soft);border-radius:10px;padding:10px 12px;background:rgba(14,17,20,.6)}
+.mh-details summary{cursor:pointer;color:var(--mh-gold);font-size:.92rem;letter-spacing:.05em}
+.mh-details[open] summary{margin-bottom:10px}
+.mh-lunar{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:8px}
+.mh-lunar select{width:100%}
 </style></head>
 <body>
 <div id="app"><div class="mh mh-stage"><div class="mh-bg gate"></div><div class="mh-lantern"></div><div class="mh-cover"><span class="kicker">巫山之巔</span><h1>青山</h1><p class="title">巫山道觀的守夜道士</p><p class="tagline">上山的都想求一支好籤。<br>你不一樣吧？</p></div></div></div>
@@ -614,7 +620,7 @@ input:()=>{const k=INPUT[st.i];const p=pct(STORY.length+st.i);const bg=st.i<5?'a
  if(k==='who')h=chooser('要看誰的八字？',opts.who,true);
  if(k==='date')h=`<span class="mh-speaker">青山</span><p class="mh-prompt">你的生辰，是哪一天？</p>
   <div class="mh-seg"><button data-a="cal" data-v="國曆" aria-pressed="${D.cal==='國曆'}">國曆</button><button data-a="cal" data-v="農曆" aria-pressed="${D.cal==='農曆'}">農曆</button></div>
-  <input id="f-date" type="date" value="${esc(D.date)}" aria-label="出生日期" min="1920-01-01" max="2012-12-31">
+  ${D.cal==='農曆'?lunarPick():`<input id="f-date" type="date" value="${esc(D.date)}" aria-label="出生日期" min="1920-01-01" max="2012-12-31">`}
   <div class="mh-row-2"><input id="f-time" type="time" value="${esc(D.time)}" aria-label="出生時間" ${D.noTime?'disabled':''}><button class="mh-choice center" data-a="notime" aria-pressed="${D.noTime}" style="${D.noTime?'border-color:var(--mh-red)':''}">${D.noTime?'✓ 不知道時間':'不知道時間'}</button></div>
   <div id="err"></div><button class="mh-btn" data-a="date">把生辰交給他</button>`;
  if(k==='place')h=`<p class="mh-prompt">在哪裡出生的？</p><input id="f-place" value="${esc(D.place)}" placeholder="例如：台中市" aria-label="出生地" autocomplete="off"><div class="mh-sugg" id="sugg"></div><p class="mh-hint">出生地決定真太陽時</p><div id="err"></div><button class="mh-btn" data-a="place">確認</button>`;
@@ -629,11 +635,11 @@ input:()=>{const k=INPUT[st.i];const p=pct(STORY.length+st.i);const bg=st.i<5?'a
 loading:()=>`<div class="mh mh-stage"><div class="mh-bg talisman scene photo">${SCN.talisman}</div><div class="mh-loading" style="position:absolute"><div><div class="mh-por load"><img src="/qingshan/assets/characters/writing.webp" alt="青山正在畫符"></div><div class="mh-ink"></div><p id="lm">青山正在起盤…</p><p class="mh-note" style="margin-top:8px">以出生地校正真太陽時</p></div></div></div>`,
 preview:()=>{const nm=esc(D.name||'你');
  return `<div class="mh mh-page" style="padding:0"><div class="mh-topbar"><button class="mh-back" data-a="restart" aria-label="重新開始">‹</button><span class="mh-brand">青山</span><span style="width:32px"></span></div><div class="mh-hero"><img src="/qingshan/assets/characters/smile.webp" alt="青山"></div><div class="mh-page" style="padding-top:0">
- <p class="mh-say">${nm}，你的八字，我看過了。</p>${pillars()}
- <div class="mh-paper"><div class="seal-stamp" aria-hidden="true">青山<br>符批</div><h2>你的正緣</h2><p class="reveal">${relLine()}盤上，你的夫妻宮坐戌，配偶星七殺藏在地支裡、沒有透出天干，所以緣分來得慢。
-不是沒有緣，是你習慣先看清楚，再讓人靠近。</p>${D.worry?`<h2>你問的事</h2><p class="reveal">你問：「${esc(D.worry)}」
+ <p class="mh-say">${nm}，你的八字，我看過了。</p>${pillars()}${chartBasis()}
+ <div class="mh-paper"><div class="seal-stamp" aria-hidden="true">青山<br>符批</div><h2>你的正緣</h2><p class="reveal">${relLine()}${loveLine()}</p>${D.worry?`<h2>你問的事</h2><p class="reveal">你問：「${esc(D.worry)}」
 這件事，答案不在對方身上。完整符批第四章，我寫得很清楚。</p>`:''}</div>
- <p class="mh-note">盤面由規則推算；「你說」的部分來自你的回答。</p>
+ <details class="mh-details"><summary>看完整排盤（十神、藏干、納音、五行）</summary>${chartTable()}${wuxing()}</details>
+ <p class="mh-note">四柱依節氣與真太陽時排出，可自行與其他排盤工具核對；「你說」的部分來自你的回答。</p>
  <div class="mh-locked" id="unlock"><p class="mh-promo">上線優惠・全面 4 折</p><p class="mh-say">剩下的，我寫在符上了。</p><ol>${CH.map(c=>`<li>${c}</li>`).join('')}</ol><p class="mh-blur" aria-hidden="true">緣分到的那一年，你會在一個很普通的地方遇見…</p><div class="mh-price">${priceTag(990)}<small>一次付費・8 章完整符批・付款後立即開啟</small></div>${waitBox('love')}</div>
  </div>${foot()}</div>`},
 report:()=>`<div class="mh mh-page" style="padding:0">${topbar()}<div class="mh-hero"><img src="/qingshan/assets/characters/smile.webp" alt="青山"></div><div class="mh-page" style="padding-top:0">
@@ -647,44 +653,70 @@ const priceTag=(p,per='')=>`<span class="pz"><s>NT$${p.toLocaleString()}${per}</
 const CH=['你的正緣是什麼樣的人','他會在哪一年出現','未來十年的桃花訊號','你最容易重複的感情錯誤','今年要避開的爛桃花','與正緣相處的地雷','這段時間該做的事','青山最後說的三句話'];
 const REP=['日主壬水生在午月，火旺水弱。你要的不是熱烈的人，是能讓你靜下來、也撐得住你的人。','明年丁未流年，丁火正財與你的日主相合，未土正官透出：這是十年裡最明顯的一次緣分訊號，7 月最旺。','三十三歲起走壬寅大運，同輩與朋友圈是你遇到人的地方；三十五歲那年的緣分，最可能留下來。','你習慣先替對方想好退路，再決定要不要靠近。這讓你很少受傷，也很少被真正看見。','今年是丙午年，火氣重、來得快的人多。說話很好聽的，先看他怎麼對待服務生。','夫妻宮坐戌藏七殺：正緣有個性、話不多。別把他的安靜當成冷淡，那是他在想怎麼對你好。','每週留一個晚上給自己不熟悉的場合。緣分不會走進你每天都走的那條路。','別急。\n別退。\n燈亮著的時候，就往前走。'];
 function relLine(){return D.rel?`你說你現在${esc(D.rel==='單身'?'單身':D.rel==='已經結婚了'?'已經結婚了':'「'+D.rel+'」')}。`:''}
-function pillars(){const P=[['年柱','壬','申'],['月柱','丙','午'],['日柱','壬','戌'],['時柱','甲','辰']].filter((p,k)=>!(D.noTime&&k===3));
- return `<div class="mh-pillars" style="--cols:${P.length}">${P.map(p=>`<div${p[0]==='日柱'?' class="day"':''}><small>${p[0]}</small><b>${p[1]}<br>${p[2]}</b></div>`).join('')}</div>`}
+function pillars(){const P=(D.C?D.C.pillars:[]).map(p=>[p.label,p.gan,p.zhi]);
+ return `<div class="mh-pillars" style="--cols:${P.length||4}">${P.map(p=>`<div${p[0]==='日柱'?' class="day"':''}><small>${p[0]}</small><b>${ch(p[1])}<br>${ch(p[2])}</b></div>`).join('')}</div>`}
+const pad2=n=>String(n).padStart(2,'0');
+function chartBasis(){const C=D.C;if(!C)return'';const I=C.input,S=C.solarTime;const [y,m,d]=I.solarDate.split('-');
+ const lines=[`國曆 ${+y} 年 ${+m} 月 ${+d} 日${I.hourKnown?' '+esc(D.time):'（時辰不詳，排三柱）'}${I.lunarInput?'（由'+esc(I.lunarInput)+'換算）':''}`,`農曆 ${esc(C.lunarText)}`];
+ if(S)lines.push(`真太陽時 ${pad2(S.hour)}:${pad2(S.minute)}（${esc(S.placeLabel)}：經度差 ${S.longitudeMinutes>0?'+':''}${S.longitudeMinutes} 分、均時差 ${S.eotMinutes>0?'+':''}${S.eotMinutes} 分${S.dstMinutes?`、時區／日光節約 ${-S.dstMinutes} 分`:''}）`);
+ lines.push(`年柱、月柱以節氣交接時刻為界（立春換年）；日柱、時柱以${S?'真太陽時':'鐘錶時間'}排，23:00 起換日（子初換日）`);
+ return `<div class="mh-basis"><p class="mh-note">${lines.join('<br>')}</p>${C.notes.map(n=>`<p class="mh-note warn">⚠ ${esc(n)}</p>`).join('')}</div>`}
+function loveLine(){const C=D.C;if(!C)return'';const L=C.love,dm=C.dayMaster,grp=L.spouseStarGroup;
+ let t=`日主${dm.gan}${dm.element}，是「${dm.image}」。盤上，你的夫妻宮坐${L.spousePalace.zhi}，宮裡的主氣是${L.spousePalace.shiShen}。`;
+ if(L.spouseStarVisible.length)t+=`配偶星（${grp}）透在${L.spouseStarVisible.join('、')}，緣分看得見，來得也直接。\n你不缺人靠近，缺的是分辨誰值得留下。`;
+ else if(L.spouseStarStrength>=1.5)t+=`配偶星（${grp}）藏在地支裡、沒有透出天干，所以緣分來得慢。\n不是沒有緣，是你習慣先看清楚，再讓人靠近。`;
+ else t+=`配偶星（${grp}）在盤上很淡，緣分多半要靠流年帶進來。\n你不是等不到，是要在對的年份，走到對的地方。`;
+ const y=L.years.find(x=>x.signals.some(s=>/配偶星|桃花|六合/.test(s)));
+ if(y)t+=`\n最近一次明顯的緣分訊號，在 ${y.year} 年（${y.ganZhi}）。`;
+ return t}
 function foot(){return `<footer class="mh-site-foot">${legalLinks()}<p>觀命所・青山為原創虛構角色・命理分析僅供參考</p><p>金流服務由綠界科技提供</p></footer>`}
 function err(m){const e=document.getElementById('err');if(e)e.innerHTML=m?`<div class="mh-error" role="alert">${m}</div>`:''}
+const LDAY=['初一','初二','初三','初四','初五','初六','初七','初八','初九','初十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十','廿一','廿二','廿三','廿四','廿五','廿六','廿七','廿八','廿九','三十'];
+const LMON=['正','二','三','四','五','六','七','八','九','十','冬','臘'];
+function lunarPick(){const [y,m,d]=(D.date||'1995-01-01').split('-').map(Number);const yrs=[];for(let k=2012;k>=1920;k--)yrs.push(k);
+ return `<div class="mh-lunar"><select id="l-y" aria-label="農曆年">${yrs.map(k=>`<option value="${k}"${k===y?' selected':''}>${k} 年</option>`).join('')}</select><select id="l-m" aria-label="農曆月">${LMON.map((n,k)=>`<option value="${k+1}"${k+1===m?' selected':''}>${n}月</option>`).join('')}</select><select id="l-d" aria-label="農曆日">${LDAY.map((n,k)=>`<option value="${k+1}"${k+1===d?' selected':''}>${n}</option>`).join('')}</select></div><label class="mh-check"><input type="checkbox" id="l-leap"${D.leap?' checked':''}><span>這個月是閏月</span></label>`}
+function readDate(){const t=document.getElementById('f-time');if(t)D.time=t.value;
+ if(document.getElementById('l-y')){const g=id=>document.getElementById(id).value;D.date=`${g('l-y')}-${String(g('l-m')).padStart(2,'0')}-${String(g('l-d')).padStart(2,'0')}`;D.leap=document.getElementById('l-leap').checked}
+ else{const f=document.getElementById('f-date');if(f)D.date=f.value}}
 function nextInput(){st.i+1<INPUT.length?go({v:'input',i:st.i+1}):startLoading()}
-function startLoading(){go({v:'loading'});const M=['青山正在起盤…','排出四柱，推算大運…','硃砂筆落下了…'];let k=0;const t=setInterval(()=>{k++;const el=document.getElementById('lm');if(el&&M[k])el.textContent=M[k]},900);setTimeout(()=>{clearInterval(t);go({v:'preview'},false)},2800)}
-function render(){app.innerHTML=V[st.v]();if(st.v==='legal'&&st.id==='contact')contactInit();if(st.v==='inbox')inboxInit();if(st.v==='cust')custInit();adminLink();{const c=app.querySelector('.dy.cur');if(c){const w=c.parentElement;w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.clientWidth/2}}bindPlace();const f=app.querySelector('input:not([type=checkbox]),textarea');if(f&&st.v==='input')f.focus({preventScroll:true})}
+async function fetchChart(){const r=await fetch('/api/chart',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({date:D.date,time:D.noTime?'':D.time,cal:D.cal,leap:!!D.leap,place:D.place,gender:D.gender,name:D.name})});
+ const j=await r.json().catch(()=>({error:'起盤失敗，請稍後再試。'}));if(!r.ok||j.error)throw new Error(j.error||'起盤失敗，請稍後再試。');return j}
+function startLoading(){go({v:'loading'});const M=['青山正在起盤…','排出四柱，推算大運…','硃砂筆落下了…'];let k=0;const t=setInterval(()=>{k++;const el=document.getElementById('lm');if(el&&M[k])el.textContent=M[k]},900);
+ Promise.all([fetchChart(),new Promise(r=>setTimeout(r,2800))]).then(([c])=>{clearInterval(t);D.C=c;go({v:'preview'},false)}).catch(e=>{clearInterval(t);go({v:'input',i:INPUT.indexOf('date')},false);setTimeout(()=>err(esc(e.message)),0)})}
+function render(){syncChart();app.innerHTML=V[st.v]();if(st.v==='legal'&&st.id==='contact')contactInit();if(st.v==='inbox')inboxInit();if(st.v==='cust')custInit();adminLink();{const c=app.querySelector('.dy.cur');if(c){const w=c.parentElement;w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.clientWidth/2}}bindPlace();const f=app.querySelector('input:not([type=checkbox]),textarea');if(f&&st.v==='input')f.focus({preventScroll:true})}
 function bindPlace(){const f=document.getElementById('f-place');if(!f)return;const s=document.getElementById('sugg');
  const upd=()=>{const q=f.value.trim().replace('臺','台');const m=q?PLACES.filter(p=>p.includes(q)).slice(0,4):[];s.innerHTML=m.map(p=>`<button class="mh-choice" data-a="sugg" data-v="${esc(p)}">${esc(p)}</button>`).join('')};f.addEventListener('input',upd);upd()}
 /* ===== 進階分析：命盤、流年、大運、事業、合盤、每月 ===== */
 const EL={甲:'木',乙:'木',丙:'火',丁:'火',戊:'土',己:'土',庚:'金',辛:'金',壬:'水',癸:'水',寅:'木',卯:'木',巳:'火',午:'火',辰:'土',戌:'土',丑:'土',未:'土',申:'金',酉:'金',亥:'水',子:'水'};
 const ELC={木:'el-wood',火:'el-fire',土:'el-earth',金:'el-metal',水:'el-water'};
 const ch=(c)=>`<span class="${ELC[EL[c]]||''}">${c}</span>`;
-const CHART={
- cols:['年柱','月柱','日柱','時柱'],
- god:['比肩','偏財','日主','食神'],
- stem:['壬','丙','壬','甲'],
- branch:['申','午','戌','辰'],
- hidden:['庚 壬 戊','丁 己','戊 辛 丁','戊 乙 癸'],
- hgod:['偏印・比肩・七殺','正財・正官','七殺・正印・正財','七殺・傷官・劫財'],
- nayin:['劍鋒金','天河水','大海水','覆燈火']
-};
-const WX=[['木',10],['火',26],['土',28],['金',14],['水',22]];
-const DAYUN=[['乙巳','傷官',1995,2004,3,2],['甲辰','食神',2005,2014,13,3],['癸卯','劫財',2015,2024,23,3],['壬寅','比肩',2025,2034,33,4],['辛丑','正印',2035,2044,43,4],['庚子','偏印',2045,2054,53,5],['己亥','正官',2055,2064,63,3],['戊戌','七殺',2065,2074,73,2]];
+// 以下資料都由 /api/chart 的排盤結果產生（D.C）
+const CHART={cols:[],god:[],stem:[],branch:[],hidden:[],hgod:[],nayin:[]};
+let WX=[],DAYUN=[],MPIL=[],LNY=new Date().getMonth()>=9?new Date().getFullYear()+1:new Date().getFullYear(),LNGZ='';
 const MONTHS=['2月','3月','4月','5月','6月','7月','8月','9月','10月','11月','12月','1月'];
-const MPIL=['壬寅','癸卯','甲辰','乙巳','丙午','丁未','戊申','己酉','庚戌','辛亥','壬子','癸丑'];
-const LN={感情:[3,2,3,4,4,5,3,4,3,2,3,3],事業:[3,3,2,2,2,3,4,4,3,4,5,4],財運:[3,3,3,4,4,4,3,3,2,3,4,3]};
+const LN={感情:[],事業:[],財運:[]};
+function syncChart(){const C=D.C;if(!C)return;const P=C.pillars;
+ Object.assign(CHART,{cols:P.map(p=>p.label),god:P.map(p=>p.god),stem:P.map(p=>p.gan),branch:P.map(p=>p.zhi),hidden:P.map(p=>p.hidden.join(' ')),hgod:P.map(p=>p.hgod.join('・')),nayin:P.map(p=>p.nayin)});
+ WX=['木','火','土','金','水'].map(e=>[e,Math.round(C.elements[e])]);
+ DAYUN=C.daYun.map(d=>[d.ganZhi,d.ganShiShen,d.startYear,d.endYear,d.startAge,d.rating]);
+ LNY=C.liunian.year;LNGZ=C.liunian.gz;MPIL=C.liunian.months.map(m=>m.gz);
+ LN.感情=C.liunian.months.map(m=>m.love);LN.事業=C.liunian.months.map(m=>m.career);LN.財運=C.liunian.months.map(m=>m.money);
+ const L=PROD.liunian;L.t=`${LNY} ${LNGZ}流年`;L.say=`${LNY} 是${LNGZ}年。流年天干${LNGZ[0]}對你的日主是${C.liunian.ganShiShen}，地支${LNGZ[1]}是${C.liunian.zhiShiShen}。`;L.ch[0]='全年總論';
+ const di=C.daYun.findIndex(d=>d.cur),cur=C.daYun[di],nx=C.daYun[di+1];const Y=PROD.dayun;
+ if(cur){Y.say=`人生不是一年一年走的，是十年一個段落。你現在站在第${'一二三四五六七八'[di]}段：${cur.ganZhi}。`;Y.ch[1]=`目前大運：${cur.ganZhi}（${cur.startYear}–${cur.endYear}）`}
+ if(nx)Y.ch[2]=`下一步：${nx.ganZhi}（${nx.startYear}–${nx.endYear}）`;
+ PNAME.liunian=L.t}
 const PROD={
  chart:{t:'命盤全解',k:'八字全盤',p:690,bg:'altar',hook:'十神、五行、格局與喜用神，一次看懂你這張盤。',say:'戀愛只是盤上的一角。整張盤，我替你攤開。',
   ch:['格局與日主強弱','性格的底色','喜用神與開運方向','六親：父母、伴侶與子女','身體要留意的地方','一生的三個轉折點'],
   full:['壬水生在午月，火正旺、水被曬乾，日主偏弱。好在年支申金生水、日時有辰戌兩座水庫，弱而有根，屬於「財多身弱」的格局：機會常常在眼前，但要先把自己養壯，才接得住。','外表冷靜，心裡想很多。水的人善於觀察，也善於隱藏；你常常比別人早一步看出結局，所以習慣不說。','喜用神是金與水。金是你的貴人與學習，水是你的朋友與底氣。白色、黑色、深藍是你的顏色；往北方或靠水的城市發展，比往南順。','月干偏財透出，父親的影響大於母親；日支戌土藏七殺，伴侶有個性、有主見，不是會順著你的人。時干食神，晚年與孩子的關係好。','火土旺而水弱，留意泌尿、腎與睡眠。熬夜對你的消耗比別人大，作息是你最便宜的保養。','第一個轉折在 23 歲入癸卯大運，開始靠自己；第二個在 33 歲入壬寅大運，貴人與同輩撐你；第三個在 53 歲入庚子大運，印星到位，是整張盤最穩的十年。']},
- liunian:{t:'2027 丁未流年',k:'流年運勢',p:590,tag:'熱門',bg:'cover',hook:'明年 12 個月的感情、事業、財運，哪個月要衝、哪個月要守。',say:'明年是丁未年。丁火來和你的日主相合，這一年，你不會一個人過。',
+ liunian:{t:'流年運勢',k:'流年運勢',p:590,tag:'熱門',bg:'cover',hook:'明年 12 個月的感情、事業、財運，哪個月要衝、哪個月要守。',say:'明年的十二個月，哪個月要衝、哪個月要守，我替你排好了。',
   ch:['全年總論：丁壬相合','太歲與犯沖','逐月運勢（12 個月）','正緣訊號最強的月份','事業與換工作時機','開運方位、顏色與提醒'],
   full:['丁火正財與日主壬水相合，未土正官同時到位：對女命來說，這是十年裡最明顯的一次姻緣年。財與官同來，感情與工作會互相牽動。','未與日支戌相刑，夫妻宮被動到：關係會有進展，也會有磨合。不是壞事，是該說清楚的話會被逼出來。','逐月來看，5 到 7 月感情最熱，7 月丁未月最旺；9 到 12 月轉向事業，12 月壬子月是全年事業高點。10 月庚戌月財運最弱，避免大額投資。','7 月（丁未月）流年與流月同柱，感情訊號加倍。這個月出現、讓你覺得「好像認識很久」的人，值得多看一眼。','11 至 12 月水旺，適合談條件、換跑道。若要換工作，年底遞出的履歷回應最好。','開運方位往北；顏色以黑、深藍、白為主。全年少熬夜、少吃燥熱，壬水日主在火土年最怕被耗乾。']},
- dayun:{t:'十年大運',k:'大運解析',p:790,bg:'steps',hook:'一生八步大運，你現在走到哪一步、下一步往哪裡。',say:'人生不是一年一年走的，是十年一個段落。你現在站在第四段。',
+ dayun:{t:'十年大運',k:'大運解析',p:790,bg:'steps',hook:'一生八步大運，你現在走到哪一步、下一步往哪裡。',say:'人生不是一年一年走的，是十年一個段落。',
   ch:['起運與排法','目前大運：壬寅（2025–2034）','下一步：辛丑（2035–2044）','一生最好走的十年','要小心的十年','每步大運的關鍵年份'],
   full:['女命陽年生，大運逆排；出生距芒種 10 天，約 3 歲起運，每十年換一步。','壬寅大運比肩幫身，你不再孤軍奮戰，同輩與朋友是這十年的資源；寅木食神暗藏，適合做自己擅長、能被看見的事。','辛丑大運正印到位，學習、證照、長輩貴人都會在這十年出現；丑土與戌刑，家庭事務變多，要學會分工。','庚子大運（53–62 歲）金水齊來，正是喜用，是整張盤最順、最有餘裕的十年。','戊戌大運七殺重重，壓力與責任最大；提早在前一步大運把身體與財務底子打好。','每步大運的第 1、5、10 年是交接點：2025、2029、2034 這幾年的決定，影響整整十年。']},
- career:{t:'事業財運',k:'事業與財富',p:590,bg:'approach',hook:'你適合領薪水還是自己做？財從哪裡來、從哪裡漏。',say:'你的財不是等來的，是在人群裡談出來的。',
+ career:{t:'事業財運',k:'事業與財富',p:590,bg:'approach',hook:'你適合領薪水還是自己做？財從哪裡來、從哪裡漏。',say:'財從哪裡來、從哪裡漏，盤上都寫著。',
   ch:['適合的工作型態','正財與偏財','你的貴人在哪裡','最容易破財的地方','未來五年的事業節奏','行業與方位建議'],
   full:['偏財透干、食神生財：比起按部就班，你更適合有業績、有專案、能談條件的工作，業務、顧問、內容與自由接案都合。','正財藏而偏財透，主要收入靠能力與機會，而不是固定薪資的調升；理財上適合「穩定本業＋一份副業」。','貴人以金水為用：年長女性、讀書人、在北方或海外的人。申金在年柱，早年的老師或長輩值得一直保持聯絡。','火土旺時財多身弱，最容易因為「看起來很好的機會」過度投入。單筆超過三個月收入的決定，先放一週再說。','2027 感情帶動工作調整，2028–2029 事業上升，2030 前後是自己出來做的好時機。','金水相關行業：科技、金融、物流、貿易、顧問；工作地點往北或靠水。']},
  match:{t:'合盤・兩人緣分',k:'合盤',p:890,bg:'approach',hook:'放進對方的生辰，看兩張盤合不合、卡在哪裡。',say:'把他的生辰給我。兩張盤放在一起，有些事就不用猜了。',
@@ -708,43 +740,45 @@ function chartTable(){
  ${row('副星',CHART.hgod,h=>`<td class="small">${h.replace(/・/g,'<br>')}</td>`)}
  ${row('納音',CHART.nayin,n=>`<td class="small">${n}</td>`)}
  </tbody></table></div>`}
-function wuxing(){
- return `<div class="mh-wx">${WX.map(([e,v])=>`<div class="wx-row"><span class="wx-name ${ELC[e]}">${e}</span><span class="wx-bar"><i class="${ELC[e]}-bg" style="width:${v*3}%"></i></span><span class="wx-val">${v}%</span>${(e==='金'||e==='水')?'<span class="wx-tag">喜用</span>':''}</div>`).join('')}
- <p class="mh-note">日主壬水，水 22%＋金 14%＝同類 36%，異類 64%：日主偏弱，喜金水、忌火土。</p></div>`}
+function wuxing(){const C=D.C;if(!C)return'';const me=C.dayMaster.element,GEN={木:'火',火:'土',土:'金',金:'水',水:'木'};const res=Object.keys(GEN).find(k=>GEN[k]===me);
+ const same=Math.round(C.elements[me]+C.elements[res]);
+ return `<div class="mh-wx">${WX.map(([e,v])=>`<div class="wx-row"><span class="wx-name ${ELC[e]}">${e}</span><span class="wx-bar"><i class="${ELC[e]}-bg" style="width:${Math.min(100,v*3)}%"></i></span><span class="wx-val">${v}%</span>${C.favorable.includes(e)?'<span class="wx-tag">喜用</span>':''}</div>`).join('')}
+ <p class="mh-note">日主${C.dayMaster.gan}${me}，${me} ${Math.round(C.elements[me])}%＋${res} ${Math.round(C.elements[res])}%＝同類 ${same}%，異類 ${100-same}%：${C.strength.level}，喜${C.favorable.join("、")}，忌${C.unfavorable.join('、')}。（五行比重以天干、地支藏干加權，月令加重；強弱以簡化扶抑法估算）</p></div>`}
 function heat(open=12,rows=['感情','事業','財運']){
- return `<div class="mh-heat" role="table" aria-label="2027 逐月運勢指數（1 到 5）"><div class="hrow head" role="row"><span role="columnheader"></span>${MONTHS.map((m,i)=>`<span role="columnheader" title="${MPIL[i]}">${m.replace('月','')}</span>`).join('')}</div>
- ${rows.map(r=>`<div class="hrow" role="row"><span class="hlabel" role="rowheader">${r}</span>${LN[r].map((v,i)=>i<open?`<span role="cell" class="hc s${v}${(r==='感情'&&i===5)||(r==='事業'&&i===10)?' peak':''}">${v}</span>`:`<span role="cell" class="hc lock" aria-label="未解鎖">·</span>`).join('')}</div>`).join('')}
- <p class="mh-note">數字 1–5 為指數，顏色越亮越旺；月份以節氣為界（2 月立春起，到隔年 1 月）。${open<12?'解鎖後看完整 12 個月。':''}</p></div>`}
+ return `<div class="mh-heat" role="table" aria-label="${LNY} 逐月運勢指數（1 到 5）"><div class="hrow head" role="row"><span role="columnheader"></span>${MONTHS.map((m,i)=>`<span role="columnheader" title="${MPIL[i]}">${m.replace('月','')}</span>`).join('')}</div>
+ ${rows.map(r=>`<div class="hrow" role="row"><span class="hlabel" role="rowheader">${r}</span>${LN[r].map((v,i)=>i<open?`<span role="cell" class="hc s${v}${v===5?' peak':''}">${v}</span>`:`<span role="cell" class="hc lock" aria-label="未解鎖">·</span>`).join('')}</div>`).join('')}
+ <p class="mh-note">數字 1–5 為依喜忌與十神規則推算的指數，顏色越亮越旺；月份以節氣為界（2 月立春起，到隔年 1 月）。${open<12?'解鎖後看完整 12 個月。':''}</p></div>`}
 function dayunLine(){
- const now=2026;
+ const now=new Date().getFullYear();
  return `<div class="mh-dayun">${DAYUN.map(([p,g,y1,y2,age,r])=>{const cur=now>=y1&&now<=y2;return `<div class="dy${cur?' cur':''}">${cur?'<em>目前</em>':''}<b>${ch(p[0])}<br>${ch(p[1])}</b><small>${g}</small><span>${age}–${age+9} 歲</span><span class="yr">${y1}–${y2}</span>${stars(r)}</div>`}).join('')}</div>
- <p class="mh-note">左右滑動看完整八步；星等為示意的整體順逆。</p>`}
+ <p class="mh-note">左右滑動看完整八步；${D.C?`${D.C.yunStart.years} 年 ${D.C.yunStart.months} 個月起運；`:''}星等依大運干支對喜用神的順逆推算。</p>`}
 function careerBars(locked){
- const B=[['正財（固定收入）',3],['偏財（業績、機會）',4],['事業發展',4],['貴人助力',3],['破財風險',4]];
+ const C=D.C,cnt=g=>C?C.pillars.reduce((a,p)=>a+(p.god===g?1:0)+p.hgod.reduce((b,h,k)=>b+(h===g?[1,.5,.3][k]:0),0),0):0,sc=x=>Math.max(1,Math.min(5,Math.round(1+x*1.2))),G=C?C.shiShenCounts:{};
+ const B=[['正財（固定收入）',sc(cnt('正財'))],['偏財（業績、機會）',sc(cnt('偏財'))],['事業發展',sc(G['官殺']||0)],['貴人助力',sc(G['印星']||0)],['破財風險',sc(G['比劫']||0)]];
  return `<div class="mh-wx">${B.map(([n,v],i)=>`<div class="wx-row"><span class="wx-name wide">${n}</span><span class="wx-bar"><i class="gold-bg${locked&&i>1?' blurred':''}" style="width:${v*20}%"></i></span><span class="wx-val">${locked&&i>1?'?':v+'/5'}</span></div>`).join('')}</div>`}
 function mateForm(){
- return D.mate?`<div class="mh-mate"><p class="mh-say">${esc(D.mate.name)}，${esc(D.mate.date)}。兩張盤我放在一起了。</p><div class="mh-score"><span>緣分指數</span><b class="${D.owned.has('match')?'':'blurred'}">82</b></div></div>`:
+ return D.mate?`<div class="mh-mate"><p class="mh-say">${esc(D.mate.name)}，${esc(D.mate.date)}。兩張盤我放在一起了。</p><div class="mh-score"><span>緣分指數</span><b class="blurred">??</b></div></div>`:
  `<div class="mh-mate"><label class="mh-flabel" for="m-name">對方的稱呼</label><input id="m-name" maxlength="12" placeholder="例如：阿哲">
  <label class="mh-flabel" for="m-date">對方的生日</label><input id="m-date" type="date" min="1920-01-01" max="2012-12-31">
  <label class="mh-flabel" for="m-time">出生時間（不知道可留空）</label><input id="m-time" type="time"><div id="err"></div>
  <button class="mh-btn" data-a="mate">把兩張盤放在一起</button></div>`}
 function preview(id){
  if(id==='chart')return chartTable()+wuxing();
- if(id==='liunian')return `<div class="mh-ov"><div><span>感情</span>${stars(4)}</div><div><span>事業</span>${stars(3)}</div><div><span>財運</span>${stars(3)}</div></div>`+heat(D.owned.has('liunian')?12:3);
+ if(id==='liunian'){const av=a=>Math.max(1,Math.min(5,Math.round(a.reduce((x,y)=>x+y,0)/(a.length||1))));return `<div class="mh-ov"><div><span>感情</span>${stars(av(LN.感情))}</div><div><span>事業</span>${stars(av(LN.事業))}</div><div><span>財運</span>${stars(av(LN.財運))}</div></div>`+heat(D.owned.has('liunian')?12:3)}
  if(id==='dayun')return dayunLine();
  if(id==='career')return careerBars(!D.owned.has('career'));
  if(id==='match')return mateForm();
- if(id==='monthly')return `<div class="mh-ov"><div><span>感情</span>${stars(3)}</div><div><span>事業</span>${stars(4)}</div><div><span>財運</span>${stars(3)}</div></div><p class="mh-note">範例：2027 年 1 月（癸丑月）</p>`;
+ if(id==='monthly'){const m=D.C&&D.C.liunian.months[0];return m?`<div class="mh-ov"><div><span>感情</span>${stars(m.love)}</div><div><span>事業</span>${stars(m.career)}</div><div><span>財運</span>${stars(m.money)}</div></div><p class="mh-note">範例：${LNY} 年 2 月（${m.gz}月）</p>`:''}
  return ''}
 function card(id,feat){const P=PROD[id],own=D.owned.has(id);
  return `<button class="mh-card${feat?' feat':''}" data-a="prod" data-v="${id}"><span class="mc-k">${P.k}${P.tag?`<em>${P.tag}</em>`:''}</span><b>${P.t}</b><span class="mc-h">${P.hook}</span>${feat?heatMini():''}<span class="mc-p">${own?'已解鎖・打開':priceTag(P.p,P.per||'')}</span></button>`}
-function heatMini(){return `<span class="mc-mini" aria-hidden="true">${LN['感情'].map(v=>`<i class="s${v}"></i>`).join('')}</span><span class="mc-cap">2027 感情逐月指數</span>`}
+function heatMini(){return `<span class="mc-mini" aria-hidden="true">${LN['感情'].map(v=>`<i class="s${v}"></i>`).join('')}</span><span class="mc-cap">${LNY} 感情逐月指數</span>`}
 function moreSection(){
  const rest=ORDER.filter(i=>i!=='liunian');
  return `<section class="mh-more" aria-labelledby="more-h"><div class="mh-orn" aria-hidden="true"></div><h2 id="more-h">青山還能替你看</h2><p class="mh-promo">全面 4 折・所有符批與訂閱</p>
  <p class="mh-say">戀愛只是盤上的一角。流年、大運、事業，我都替你看過了，只是還沒寫下來。</p>
  ${card('liunian',true)}<div class="mh-grid">${rest.map(i=>card(i)).join('')}</div>
- ${D.owned.size<6?`<div class="mh-bundle"><div><b>全盤解鎖</b><span>命盤全解、2027 流年、十年大運、事業財運、合盤，五份一次開啟</span></div><div class="mb-p">${priceTag(1990)}<small>分開買 NT$${sale(3550).toLocaleString()}</small></div>${waitBox('bundle')}</div>`:''}
+ ${D.owned.size<6?`<div class="mh-bundle"><div><b>全盤解鎖</b><span>命盤全解、${LNY} 流年、十年大運、事業財運、合盤，五份一次開啟</span></div><div class="mb-p">${priceTag(1990)}<small>分開買 NT$${sale(3550).toLocaleString()}</small></div>${waitBox('bundle')}</div>`:''}
  <button class="mh-btn ghost" data-a="lib">我的符批（${D.owned.size}）</button></section>`}
 function topbar(){return `<div class="mh-topbar"><button class="mh-back" data-a="back" aria-label="上一步">‹</button><span class="mh-brand">青山</span><button class="mh-libbtn" data-a="lib" aria-label="我的符批">符批 ${D.owned.size}</button></div>`}
 V.prod=()=>{const id=st.id,P=PROD[id],own=D.owned.has(id);
@@ -753,7 +787,7 @@ V.prod=()=>{const id=st.id,P=PROD[id],own=D.owned.has(id);
  <div class="mh-page" style="padding-top:6px"><p class="mh-say">${P.say}</p>
  <div class="mh-panel2">${preview(id)}</div>
  ${own?`<div class="mh-paper"><div class="seal-stamp" aria-hidden="true">青山<br>符批</div>${P.ch.map((c,k)=>`<h2>${['一','二','三','四','五','六'][k]}・${c}</h2><p>${P.full[k]}</p>`).join('')}</div>`:
- `<div class="mh-locked"><p class="mh-say">完整內容，我寫在符上了。</p><ol>${P.ch.map(c=>`<li>${c}</li>`).join('')}</ol><p class="mh-blur" aria-hidden="true">${P.full[0].slice(0,40)}…</p>
+ `<div class="mh-locked"><p class="mh-say">完整內容，我寫在符上了。</p><ol>${P.ch.map(c=>`<li>${c}</li>`).join('')}</ol><p class="mh-blur" aria-hidden="true">依你的命盤寫成的完整分析，付款後開啟…</p>
  <div class="mh-price">${priceTag(P.p,P.per||'')}<small>${P.per?'每月 1 日寄出，可隨時取消':'一次付費・付款後立即開啟'}</small></div>
  ${id==='match'&&!D.mate?'<p class="mh-note" style="text-align:center">先填對方的生辰，才能合盤。</p>':`${waitBox(id)}`}</div>`}
  <div class="mh-more"><h2>其他分析</h2><div class="mh-grid">${ORDER.filter(i=>i!==id).slice(0,4).map(i=>card(i)).join('')}</div></div>
@@ -773,7 +807,7 @@ const LEGAL={
 <h3>商品與價格</h3>
 <table class="mh-tbl"><thead><tr><th>商品</th><th>內容</th><th>價格</th></tr></thead><tbody>
 <tr><td>戀愛八字符批</td><td>8 章戀愛主題分析，含四柱命盤</td><td>NT$${sale(990)}</td></tr>
-<tr><td>2027 丁未流年</td><td>全年總論與 12 個月逐月運勢</td><td>NT$${sale(590)}</td></tr>
+<tr><td>流年運勢（${LNY} 年）</td><td>全年總論與 12 個月逐月運勢</td><td>NT$${sale(590)}</td></tr>
 <tr><td>命盤全解</td><td>十神、五行、格局、喜用神等 6 章</td><td>NT$${sale(690)}</td></tr>
 <tr><td>十年大運</td><td>一生八步大運與關鍵年份 6 章</td><td>NT$${sale(790)}</td></tr>
 <tr><td>事業財運</td><td>工作型態、財源與風險 6 章</td><td>NT$${sale(590)}</td></tr>
@@ -900,7 +934,7 @@ function drawInbox(){const list=document.getElementById('ib-list');const rows=IB
   catch(e){card.querySelector('.ib-ok').textContent='儲存失敗'}btn.disabled=false}))}
 
 /* ===== 系統後台：付費客戶 ===== */
-const PNAME={love:'戀愛八字符批',chart:'命盤全解',liunian:'2027 丁未流年',dayun:'十年大運',career:'事業財運',match:'合盤・兩人緣分',monthly:'每月運勢',bundle:'全盤解鎖'};
+const PNAME={love:'戀愛八字符批',chart:'命盤全解',liunian:'流年運勢',dayun:'十年大運',career:'事業財運',match:'合盤・兩人緣分',monthly:'每月運勢',bundle:'全盤解鎖'};
 const PBASE={love:990,chart:690,liunian:590,dayun:790,career:590,match:890,monthly:149,bundle:1990};
 async function recordOrder(pid){try{const db=await caps();if(!db||!_user)return;const ref=db.doc('orders/'+await _user.id());const snap=await ref.get();const old=snap.exists?(snap.data().items||[]):[];
  await ref.set({email:D.email,name:D.name,birth:{date:D.date,time:D.noTime?'':D.time,cal:D.cal,place:D.place,gender:D.gender},items:[...old,{pid,price:sale(PBASE[pid]),at:Date.now(),no:'O'+Date.now().toString(36).toUpperCase().slice(-7)}],updatedAt:Date.now()})}catch(e){}}
@@ -952,9 +986,9 @@ app.addEventListener('click',e=>{const it=app.querySelector('.intro');if(it&&!e.
  if(a==='next'){return st.i+1<STORY.length?go({v:'story',i:st.i+1}):go({v:'input',i:0})}
  if(a==='choose'){const r=STORY[st.i].choices[+b.dataset.k][1];return r?go({v:'story',i:st.i,reply:r}):go({v:'input',i:0})}
  if(a==='pick'){D[INPUT[st.i]]=v;return nextInput()}
- if(a==='cal'){D.date=document.getElementById('f-date').value;D.time=document.getElementById('f-time').value;D.cal=v;return render()}
- if(a==='notime'){D.date=document.getElementById('f-date').value;D.noTime=!D.noTime;if(D.noTime)D.time='';return render()}
- if(a==='date'){D.date=document.getElementById('f-date').value;D.time=document.getElementById('f-time').value;if(!D.date)return err('先告訴我是哪一天。');if(!D.time&&!D.noTime)return err('填上時間，或按「不知道時間」。');return nextInput()}
+ if(a==='cal'){readDate();if(v!==D.cal){D.cal=v;D.leap=false}return render()}
+ if(a==='notime'){readDate();D.noTime=!D.noTime;if(D.noTime)D.time='';return render()}
+ if(a==='date'){readDate();if(!D.date)return err('先告訴我是哪一天。');if(!D.time&&!D.noTime)return err('填上時間，或按「不知道時間」。');return nextInput()}
  if(a==='sugg'){document.getElementById('f-place').value=v;D.place=v;return nextInput()}
  if(a==='place'){D.place=document.getElementById('f-place').value.trim();if(!D.place)return err('出生地要填，真太陽時靠它。');return nextInput()}
  if(a==='name'){D.name=document.getElementById('f-name').value.trim();if(!D.name)return err('隨便一個稱呼也行。');return nextInput()}
