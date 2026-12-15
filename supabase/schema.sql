@@ -80,3 +80,36 @@ select
   round(100.0 * count(*) filter (where r.paid) / nullif(count(*), 0), 2) as conversion_pct
 from public.readings r
 group by 1, 2 order by readings desc;
+
+-- 青山網站（上線前）：付款開放通知名單
+create table if not exists public.waitlist (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  email text not null,
+  product text not null,
+  name text,
+  birth_date text,
+  birth_time text,
+  calendar text,
+  birth_place text,
+  gender text,
+  notified_at timestamptz
+);
+create index if not exists waitlist_email_idx on public.waitlist(email);
+alter table public.waitlist enable row level security;
+
+-- 青山網站：聯絡我們留言
+create table if not exists public.contact_messages (
+  id bigint generated always as identity primary key,
+  created_at timestamptz not null default now(),
+  no text not null unique,
+  category text not null,
+  name text,
+  email text not null,
+  order_no text,
+  message text not null,
+  status text not null default '待處理' check (status in ('待處理','處理中','已回覆','已結案')),
+  note text
+);
+create index if not exists contact_messages_created_idx on public.contact_messages(created_at desc);
+alter table public.contact_messages enable row level security;

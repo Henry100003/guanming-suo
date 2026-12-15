@@ -29,6 +29,17 @@
 
 新增第二個角色時：複製 `content/moheng.ts` 改劇本，在 `lib/products.ts` 加一個商品代碼，頁面與 API 依樣複製即可共用排盤與金流。
 
+
+## 青山網站（首頁，`public/qingshan/`）
+
+首頁 `/` 由 `next.config.mjs` 改寫到 `public/qingshan/index.html`（原本的排盤首頁移到 `/classic`）。目前是**上線前模式**：免費解讀照常，付費處改成「付款即將開放」並收集通知名單。
+
+- 通知名單：`POST /api/waitlist` → Supabase `waitlist` 表（Email、商品、稱呼、出生資料）
+- 聯絡我們：`POST /api/contact` → Supabase `contact_messages` 表（狀態欄位：待處理／處理中／已回覆／已結案）
+- 兩張表都開啟 RLS 且不開放前端讀取，請在 Supabase Table Editor 查看與處理
+- 上線前先在 Supabase 重跑 `supabase/schema.sql` 建立這兩張表
+- 串好綠界後，把 `index.html` 內的 `PRELAUNCH` 付款區換回付款按鈕即可
+
 ## 上線步驟
 
 1. **Supabase**：建立專案，在 SQL Editor 執行 `supabase/schema.sql`
