@@ -738,7 +738,8 @@ function readDate(){const t=document.getElementById('f-time');if(t)D.time=t.valu
  if(document.getElementById('l-y')){const g=id=>document.getElementById(id).value;D.date=`${g('l-y')}-${String(g('l-m')).padStart(2,'0')}-${String(g('l-d')).padStart(2,'0')}`;D.leap=document.getElementById('l-leap').checked}
  else{const f=document.getElementById('f-date');if(f)D.date=f.value}}
 function nextInput(){st.i+1<INPUT.length?go({v:'input',i:st.i+1}):startLoading()}
-async function fetchChart(){const r=await fetch('/api/chart',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({date:D.date,time:D.noTime?'':D.time,cal:D.cal,leap:!!D.leap,place:D.place,gender:D.gender,name:D.name})});
+async function fetchChart(){if(window.QS_CHART){const j=window.QS_CHART({date:D.date,time:D.noTime?'':D.time,cal:D.cal,leap:!!D.leap,place:D.place,gender:D.gender,name:D.name});if(j.error)throw new Error(j.error);return j}
+ const r=await fetch('/api/chart',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({date:D.date,time:D.noTime?'':D.time,cal:D.cal,leap:!!D.leap,place:D.place,gender:D.gender,name:D.name})});
  const j=await r.json().catch(()=>({error:'起盤失敗，請稍後再試。'}));if(!r.ok||j.error)throw new Error(j.error||'起盤失敗，請稍後再試。');return j}
 function startLoading(){go({v:'loading'});SND.play('ink');const M=['青山正在起盤…','排出四柱，推算大運…','硃砂筆落下了…'];let k=0;const t=setInterval(()=>{k++;const el=document.getElementById('lm');if(el&&M[k])el.textContent=M[k]},900);
  Promise.all([fetchChart(),new Promise(r=>setTimeout(r,2800))]).then(([c])=>{clearInterval(t);D.C=c;SND.play('reveal');go({v:'preview'},false)}).catch(e=>{clearInterval(t);go({v:'input',i:INPUT.indexOf('date')},false);setTimeout(()=>err(esc(e.message)),0)})}
