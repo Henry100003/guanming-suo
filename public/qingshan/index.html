@@ -743,7 +743,7 @@ async function fetchChart(){if(window.QS_CHART){const j=window.QS_CHART({date:D.
  const j=await r.json().catch(()=>({error:'起盤失敗，請稍後再試。'}));if(!r.ok||j.error)throw new Error(j.error||'起盤失敗，請稍後再試。');return j}
 function startLoading(){go({v:'loading'});SND.play('ink');const M=['青山正在起盤…','排出四柱，推算大運…','硃砂筆落下了…'];let k=0;const t=setInterval(()=>{k++;const el=document.getElementById('lm');if(el&&M[k])el.textContent=M[k]},900);
  Promise.all([fetchChart(),new Promise(r=>setTimeout(r,2800))]).then(([c])=>{clearInterval(t);D.C=c;SND.play('reveal');go({v:'preview'},false)}).catch(e=>{clearInterval(t);go({v:'input',i:INPUT.indexOf('date')},false);setTimeout(()=>err(esc(e.message)),0)})}
-function render(){syncChart();app.innerHTML=V[st.v]();if(st.v==='legal'&&st.id==='contact')contactInit();if(st.v==='inbox')inboxInit();if(st.v==='cust')custInit();adminLink();{const c=app.querySelector('.dy.cur');if(c){const w=c.parentElement;w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.clientWidth/2}}bindPlace();const f=app.querySelector('input:not([type=checkbox]),textarea');if(f&&st.v==='input')f.focus({preventScroll:true})}
+function render(){syncChart();app.innerHTML=V[st.v]();if(st.v==='legal'&&st.id==='contact')contactInit();if(st.v==='inbox')inboxInit();if(st.v==='cust')custInit();if(st.v==='wl')wlInit();adminLink();{const c=app.querySelector('.dy.cur');if(c){const w=c.parentElement;w.scrollLeft=c.offsetLeft-w.clientWidth/2+c.clientWidth/2}}bindPlace();const f=app.querySelector('input:not([type=checkbox]),textarea');if(f&&st.v==='input')f.focus({preventScroll:true})}
 function bindPlace(){const f=document.getElementById('f-place');if(!f)return;const s=document.getElementById('sugg');
  const upd=()=>{const q=f.value.trim().replace('臺','台');const m=q?PLACES.filter(p=>p.includes(q)).slice(0,4):[];s.innerHTML=m.map(p=>`<button class="mh-choice" data-a="sugg" data-v="${esc(p)}">${esc(p)}</button>`).join('')};f.addEventListener('input',upd);upd()}
 /* ===== 進階分析：命盤、流年、大運、事業、合盤、每月 ===== */
@@ -998,7 +998,17 @@ const PNAME={love:'戀愛八字符批',chart:'命盤全解',liunian:'流年運�
 const PBASE={love:990,chart:690,liunian:590,dayun:790,career:590,match:890,monthly:149,bundle:1990};
 async function recordOrder(pid){try{const db=await caps();if(!db||!_user)return;const ref=db.doc('orders/'+await _user.id());const snap=await ref.get();const old=snap.exists?(snap.data().items||[]):[];
  await ref.set({email:D.email,name:D.name,birth:{date:D.date,time:D.noTime?'':D.time,cal:D.cal,place:D.place,gender:D.gender},items:[...old,{pid,price:sale(PBASE[pid]),at:Date.now(),no:'O'+Date.now().toString(36).toUpperCase().slice(-7)}],updatedAt:Date.now()})}catch(e){}}
-const adminTabs=(on)=>`<div class="mh-chips mh-tabs"><button class="mh-chip${on==='inbox'?' on':''}" data-a="inbox">客服留言</button><button class="mh-chip${on==='cust'?' on':''}" data-a="cust">付費客戶</button></div>`;
+const adminTabs=(on)=>`<div class="mh-chips mh-tabs"><button class="mh-chip${on==='inbox'?' on':''}" data-a="inbox">客服留言</button><button class="mh-chip${on==='cust'?' on':''}" data-a="cust">付費客戶</button><button class="mh-chip${on==='wl'?' on':''}" data-a="wl">通知名單</button></div>`;
+V.wl=()=>`<div class="mh mh-page" style="padding:0">${topbar()}<div class="mh-page" style="padding-top:6px"><h1 class="mh-h1">系統後台</h1>${adminTabs('wl')}<p class="mh-note">登記「開放時通知我」的訪客。正式網站的名單在 Supabase 的 waitlist 表。</p><div id="wl-sum"></div><button class="mh-btn ghost" id="wl-copy" hidden>複製成 CSV</button><p class="mh-note" id="wl-copied"></p><div id="wl-list"><p class="mh-note">讀取中…</p></div></div>${foot()}</div>`;
+let WL=[];
+async function wlInit(){const list=document.getElementById('wl-list');const db=await caps();
+ if(!db||!_user||!(await _user.canEdit())){list.innerHTML='<p class="mh-note">只有管理者可以查看名單。</p>';return}
+ try{const qs=await db.collection('wait').get();WL=qs.docs.map(d=>d.data()).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0))}catch(e){list.innerHTML='<p class="mh-note">讀取失敗，請重新整理。</p>';return}
+ document.getElementById('wl-sum').innerHTML=`<div class="mh-ov cu-ov"><div><span>登記人數</span><b>${WL.length}</b></div><div><span>登記項目</span><b>${WL.reduce((a,w)=>a+(w.products||[]).length,0)}</b></div></div>`;
+ list.innerHTML=WL.length?WL.map(w=>`<div class="mh-msg"><div class="mm-top"><b>${esc(w.name||'（未填稱呼）')}</b><span class="mm-st st-0">${fmtT(w.updatedAt)}</span></div><dl><dt>Email</dt><dd>${esc(w.email)}</dd><dt>出生</dt><dd>${esc(w.birth?.cal||'')} ${esc(w.birth?.date||'')} ${esc(w.birth?.time||'時間不詳')}</dd><dt>出生地</dt><dd>${esc(w.birth?.place||'—')}</dd><dt>性別</dt><dd>${esc(w.birth?.gender||'—')}</dd><dt>想買</dt><dd>${(w.products||[]).map(x=>esc(PNAME[x.pid]||x.pid)).join('、')}</dd></dl></div>`).join(''):'<p class="mh-note">目前還沒有人登記。</p>';
+ const cp=document.getElementById('wl-copy');cp.hidden=!WL.length;cp.addEventListener('click',async()=>{const q=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+  const rows=WL.map(w=>[w.email,w.name,w.birth?.date,w.birth?.time||'不知道',w.birth?.cal,w.birth?.place,w.birth?.gender,(w.products||[]).map(x=>PNAME[x.pid]||x.pid).join('、'),fmtT(w.updatedAt)].map(q).join(','));
+  try{await navigator.clipboard.writeText(['Email,稱呼,出生日期,出生時間,曆法,出生地,性別,想買,登記時間',...rows].join('\n'));document.getElementById('wl-copied').textContent='已複製，可直接貼到 Excel 或 Google 試算表。'}catch(e){document.getElementById('wl-copied').textContent='複製失敗，請改用電腦版瀏覽器。'}})}
 V.cust=()=>`<div class="mh mh-page" style="padding:0">${topbar()}<div class="mh-page" style="padding-top:6px"><h1 class="mh-h1">系統後台</h1>${adminTabs('cust')}
  <input id="cu-q" type="search" placeholder="搜尋 Email 或稱呼" aria-label="搜尋客戶"><div id="cu-sum"></div><div id="cu-list"><p class="mh-note">讀取中…</p></div>
  <button class="mh-btn ghost" id="cu-copy" hidden>複製客戶清單（CSV）</button><p class="mh-note" id="cu-copied" role="status"></p></div>${foot()}</div>`;
@@ -1028,9 +1038,17 @@ const waitBox=(pid)=>`<div class="mh-wait"><p class="mw-t">付款功能即將開
 async function joinWait(pid,b){const out=document.getElementById('we-'+pid);const em=document.getElementById('wb-'+pid).value.trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){out.innerHTML='<div class="mh-error">請填寫正確的 Email。</div>';return}
  if(!document.getElementById('wa-'+pid).checked){out.innerHTML='<div class="mh-error">請勾選同意後再送出。</div>';return}
- b.disabled=true;b.textContent='送出中…';
- try{const r=await fetch('/api/waitlist',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({email:em,product:pid,name:D.name||'',birth:{date:D.date,time:D.noTime?'':D.time,cal:D.cal,place:D.place,gender:D.gender}})});
-  if(!r.ok)throw 0;out.innerHTML='<div class="mh-ok">登記好了。付款開放當天，青山會寄信給你。</div>';b.textContent='已登記'}
+ b.disabled=true;b.textContent='送出中…';out.innerHTML='';
+ const birth={date:D.date,time:D.noTime?'':D.time,cal:D.cal,place:D.place,gender:D.gender};
+ try{
+  // 預覽版（claude.ai）沒有後端：存進頁面自己的資料庫；正式網站存進 Supabase
+  let saved=false;
+  if(window.QS_CHART){const db=await caps();if(db&&_user){const ref=db.doc('wait/'+await _user.id());const snap=await ref.get();const old=snap.exists?(snap.data().products||[]):[];
+   await ref.set({email:em.toLowerCase(),name:D.name||'',birth,products:[...old.filter(x=>x.pid!==pid),{pid,at:Date.now()}],updatedAt:Date.now()});saved=true}}
+  if(!saved){const ac=new AbortController();const to=setTimeout(()=>ac.abort(),8000);
+   const r=await fetch('/api/waitlist',{method:'POST',headers:{'content-type':'application/json'},signal:ac.signal,body:JSON.stringify({email:em,product:pid,name:D.name||'',birth})}).finally(()=>clearTimeout(to));
+   if(!r.ok)throw 0}
+  out.innerHTML='<div class="mh-ok">登記好了。付款開放當天，青山會寄信給你。</div>';b.textContent='已登記'}
  catch(e){out.innerHTML='<div class="mh-error">目前無法送出，請稍後再試。</div>';b.disabled=false;b.textContent='開放時通知我'}}
 
 function enterGate(mute){if(mute)SND.set(false);SND.unlock();app.querySelector('.mh-enter')?.remove();const it=app.querySelector('.intro');if(it){it.classList.remove('hold');introHold=false;SND.play('gate');setTimeout(()=>{if(app.querySelector('.intro')===it)it.classList.remove('intro')},7200)}}
@@ -1052,6 +1070,7 @@ app.addEventListener('click',e=>{const ab=e.target.closest('[data-a]');
  if(a==='wait'){joinWait(v,b);return}
  if(a==='inbox'){e.preventDefault();go({v:'inbox'});return}
  if(a==='cust'){go({v:'cust'});return}
+ if(a==='wl'){go({v:'wl'});return}
  if(a==='back')return back();
  if(a==='skipintro'){app.querySelector('.intro')?.classList.remove('intro');return}
  if(a==='sound'){SND.toggle();return}
